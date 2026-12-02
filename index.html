@@ -87,7 +87,62 @@ async function runPDF(f) {
   }
 }
 
-function splitText(){let raw=pdfText.value.replace(/\r/g,'').replace(/\n{3,}/g,'\n\n');let lines=raw.split('\n').map(x=>x.trim()).filter(Boolean),arr=[],buf='';const start=/^(?:[0-9]{1,3}|[௧-௰]+)\s*[.)、:-]\s*/;for(let line of lines){line=line.replace(/^[-•\s]+/,'').replace(/\s+/g,' ');if(start.test(line)){if(buf.trim())arr.push(buf.trim());buf=line.replace(start,'')}else if(buf){buf+=' '+line}else if(line.length>20&&!/(?:www\.|Page\s*\d|மாவட்டம்|அலுவலர்|கல்வி அலுவலக)/i.test(line)){buf=line}}if(buf.trim())arr.push(buf.trim());arr=arr.filter(x=>x.length>15&&!/^PAGE\s*\d+/i.test(x)&&!/(?:www\.namma|முதன்மைக் கல்வி அலுவலர்)/i.test(x));splitQs=arr.map(x=>x.slice(0,1500));renderSplit();}
+
+function splitText() {
+  let raw = pdfText.value.replace(/\r/g, '');
+  let lines = raw.split('\n')
+    .map(x => x.trim())
+    .filter(Boolean);
+
+  let arr = [];
+  let buf = '';
+
+  const start = /^\s*(?:[0-9]{1,3}|[௦-௯]{1,3})\s*[.)、:-]\s*/;
+
+  const headings = /^(?:பாடலைப் படித்து|குறுவினாக்கள்|சிறுவினாக்கள்|நெடுவினாக்கள்|மொழிப்பயிற்சி|வினாக்கள்|விடைகள்|இயல்\s*[-–]?\s*[0-9௦-௯]+|பத்தாம் வகுப்பு|10ஆம் வகுப்பு|மூல ஆதாரம்|குறிப்பு\s*:)/i;
+
+  function saveQuestion() {
+    let q = buf.trim();
+    if (q.length > 8) arr.push(q);
+    buf = '';
+  }
+
+  for (let line of lines) {
+    line = line.replace(/^[-•]\s*/, '').trim();
+
+    if (!line) continue;
+
+    if (headings.test(line)) {
+      saveQuestion();
+      continue;
+    }
+
+    if (/^(?:அ|ஆ|இ|ஈ|உ|ஊ|எ|ஏ)[).]/.test(line)) {
+      if (buf) buf += '\n' + line;
+      continue;
+    }
+
+    if (start.test(line)) {
+      saveQuestion();
+      buf = line.replace(start, '').trim();
+      continue;
+    }
+
+    if (buf) {
+      buf += ' ' + line;
+    }
+  }
+
+  saveQuestion();
+
+  splitQs = arr
+    .map(x => x.replace(/\s+/g, ' ').trim())
+    .filter(x => x.length > 10)
+    .filter(x => !/^(?:PAGE|பக்கம்)\s*\d+/i.test(x));
+
+  renderSplit();
+}
+
 function renderSplit(){splitPreview.innerHTML=splitQs.length?`<p><b>${splitQs.length}</b> உருப்படிகள் கிடைத்தன. ஒவ்வொன்றையும் திருத்தி, தேவையற்றதை நீக்கி தேர்வு செய்யவும்.</p>`+splitQs.map((q,i)=>`<div class=\"previewq\"><label style=\"display:flex;gap:8px;align-items:flex-start\"><input type=\"checkbox\" checked id=\"split_${i}\"><textarea id=\"editSplit_${i}\" style=\"min-height:90px;width:100%\">${esc(q)}</textarea></label><button class=\"light\" onclick=\"removeSplit(${i})\">Preview-ல் நீக்கு</button></div>`).join(''):'<p>பிரிக்கப்பட்ட வினாக்கள் இல்லை. Text-ஐ சரிபார்க்கவும்.</p>';bulkAdd.classList.toggle('hidden',!splitQs.length)}
 function removeSplit(i){splitQs.splice(i,1);renderSplit()}function addSelectedSplit(){let selected=splitQs.map((q,i)=>document.getElementById('split_'+i)?.checked?document.getElementById('editSplit_'+i)?.value.trim():null).filter(q=>q);if(!selected.length){alert('வினாக்களைத் தேர்ந்தெடுக்கவும்');return}let m=+bulkMark.value,unitVal=bulkUnit.value,partVal=bulkPart.value;selected.forEach(q=>qs.push({id:Date.now()+Math.random(),unit:unitVal,part:partVal,kind:m===1?'ஒரு மதிப்பெண்':m+' மதிப்பெண்',mark:m,q,a:''}));persist();alert(selected.length+' வினாக்கள் Question Bank-ல் சேர்க்கப்பட்டன');}
 function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

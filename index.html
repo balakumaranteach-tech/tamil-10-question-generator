@@ -143,8 +143,59 @@ function splitText() {
   renderSplit();
 }
 
-function renderSplit(){splitPreview.innerHTML=splitQs.length?`<p><b>${splitQs.length}</b> உருப்படிகள் கிடைத்தன. ஒவ்வொன்றையும் திருத்தி, தேவையற்றதை நீக்கி தேர்வு செய்யவும்.</p>`+splitQs.map((q,i)=>`<div class=\"previewq\"><label style=\"display:flex;gap:8px;align-items:flex-start\"><input type=\"checkbox\" id=\"split_${i}\"><textarea id=\"editSplit_${i}\" style=\"min-height:90px;width:100%\">${esc(q)}</textarea></label><button class=\"light\" onclick=\"removeSplit(${i})\">Preview-ல் நீக்கு</button></div>`).join(''):'<p>பிரிக்கப்பட்ட வினாக்கள் இல்லை. Text-ஐ சரிபார்க்கவும்.</p>';bulkAdd.classList.toggle('hidden',!splitQs.length)}
-function removeSplit(i){splitQs.splice(i,1);renderSplit()}function addSelectedSplit(){let selected=splitQs.map((q,i)=>document.getElementById('split_'+i)?.checked?document.getElementById('editSplit_'+i)?.value.trim():null).filter(q=>q);if(!selected.length){alert('வினாக்களைத் தேர்ந்தெடுக்கவும்');return}let m=+bulkMark.value,unitVal=bulkUnit.value,partVal=bulkPart.value;selected.forEach(q=>qs.push({id:Date.now()+Math.random(),unit:unitVal,part:partVal,kind:m===1?'ஒரு மதிப்பெண்':m+' மதிப்பெண்',mark:m,q,a:''}));persist();alert(selected.length+' வினாக்கள் Question Bank-ல் சேர்க்கப்பட்டன');}
+function renderSplit(){
+splitPreview.innerHTML=splitQs.length?
+'<p><b>'+splitQs.length+'</b> உருப்படிகள் கிடைத்தன.</p>'+
+splitQs.map((q,i)=>`
+<div class="preview">
+<label style="display:flex;gap:8px;align-items:flex-start">
+<input type="checkbox" id="split_${i}">
+<textarea id="editSplit_${i}" style="min-height:90px;width:100%">${esc(q)}</textarea>
+</label>
+<label>மதிப்பெண்:
+<select id="markSplit_${i}">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="5">5</option>
+<option value="8">8</option>
+</select>
+</label>
+<button class="light" onclick="removeSplit(${i})">Preview-ல் நீக்க</button>
+</div>`).join(''):
+'<p>பிரிக்கப்பட்ட வினாக்கள் இல்லை.</p>';
+bulkAdd.classList.toggle('hidden',!splitQs.length)
+}
+function removeSplit(i){splitQs.splice(i,1);renderSplit()}function addSelectedSplit(){
+let selected=splitQs.map((q,i)=>
+document.getElementById('split_'+i)?.checked?
+{q:document.getElementById('editSplit_'+i)?.value.trim(),i}:null
+).filter(x=>x&&x.q);
+
+if(!selected.length){
+alert('வினாக்களைத் தேர்ந்தெடுக்கவும்');
+return;
+}
+
+let unitVal=bulkUnit.value;
+let partVal=bulkPart.value;
+
+selected.forEach(item=>{
+let m=+document.getElementById('markSplit_'+item.i).value;
+qs.push({
+id:Date.now()+Math.random(),
+unit:unitVal,
+part:partVal,
+kind:m===1?'ஒரு மதிப்பெண்':m+' மதிப்பெண்',
+mark:m,
+q:item.q,
+a:''
+});
+});
+
+persist();
+alert(selected.length+' வினாக்கள் Question Bank-ல் சேர்க்கப்பட்டன');
+}
 function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 renderBank();renderPattern();
 </script></body></html>

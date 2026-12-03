@@ -142,34 +142,84 @@ function splitText() {
 
   renderSplit();
 }
+function suggestMeta(q){
+ let t=q.toLowerCase();
+ let part='பொது';
+ let mark=+bulkMark.value||1;
 
+ if(/இலக்கணம்|வேற்றுமை|வினைச்சொல்|பெயர்ச்சொல்|புணர்ச்சி|எழுத்து/.test(t))
+   part='இலக்கணம்';
+ else if(/செய்யுள்|கவிதை|பாடல்|திருக்குறள்|வெண்பா/.test(t))
+   part='செய்யுள்';
+ else if(/துணைப்பாடம்|கதாபாத்திரம்|பாத்திரம்/.test(t))
+   part='துணைப்பாடம்';
+ else if(/உரைநடை|கட்டுரை|சிறுகதை/.test(t))
+   part='உரைநடை';
+
+ if(/நெடுவினா|விரிவாக விளக்குக|கட்டுரை வடிவில்/.test(t))
+   mark=5;
+ else if(/சிறுவினா|வேறுபடுத்துக|காரணம் கூறுக/.test(t))
+   mark=3;
+ else if(/குறுவினா|குறிப்பிடுக|பெயரிடுக/.test(t))
+   mark=2;
+
+ return {part,mark};
+}
 function renderSplit(){
+let units=Array.from({length:9},(_,i)=>
+`<option>இயல் ${i+1}</option>`).join('');
+
+let parts=['செய்யுள்','உரைநடை','துணைப்பாடம்','இலக்கணம்','மொழிப்பயிற்சி','பொது']
+.map(x=>`<option>${x}</option>`).join('');
+
+let marks=[1,2,3,5,8]
+.map(x=>`<option value="${x}">${x}</option>`).join('');
+
 splitPreview.innerHTML=splitQs.length?
-'<p><b>'+splitQs.length+'</b> உருப்படிகள் கிடைத்தன.</p>'+
+'<p><b>'+splitQs.length+
+'</b> வினாக்கள் கிடைத்தன. பரிந்துரைகளைச் சரிபார்க்கவும்.</p>'+
 splitQs.map((q,i)=>`
-<div class="preview">
-<label style="display:flex;gap:8px;align-items:flex-start">
+<div class="previewq">
+<label>
 <input type="checkbox" id="split_${i}">
-<textarea id="editSplit_${i}" style="min-height:90px;width:100%">${esc(q)}</textarea>
+<textarea id="editSplit_${i}" style="min-height:90px">${esc(q)}</textarea>
 </label>
-<label>மதிப்பெண்:
-<select id="markSplit_${i}">
-<option value="1">1</option>
-<option value="2">2</option>
-<option value="3">3</option>
-<option value="5">5</option>
-<option value="8">8</option>
-</select>
-</label>
+<div class="row">
+<div>
+<label>இயல்</label>
+<select id="unitSplit_${i}">${units}</select>
+</div>
+<div>
+<label>பகுதி</label>
+<select id="partSplit_${i}">${parts}</select>
+</div>
+<div>
+<label>மதிப்பெண்</label>
+<select id="markSplit_${i}">${marks}</select>
+</div>
+</div>
 <button class="light" onclick="removeSplit(${i})">Preview-ல் நீக்க</button>
 </div>`).join(''):
 '<p>பிரிக்கப்பட்ட வினாக்கள் இல்லை.</p>';
-bulkAdd.classList.toggle('hidden',!splitQs.length)
+
+splitQs.forEach((q,i)=>{
+let s=suggestMeta(q);
+document.getElementById('unitSplit_'+i).value=bulkUnit.value;
+document.getElementById('partSplit_'+i).value=s.part;
+document.getElementById('markSplit_'+i).value=String(s.mark);
+});
+
+bulkAdd.classList.toggle('hidden',!splitQs.length);
 }
 function removeSplit(i){splitQs.splice(i,1);renderSplit()}function addSelectedSplit(){
 let selected=splitQs.map((q,i)=>
 document.getElementById('split_'+i)?.checked?
-{q:document.getElementById('editSplit_'+i)?.value.trim(),i}:null
+{
+q:document.getElementById('editSplit_'+i).value.trim(),
+unit:document.getElementById('unitSplit_'+i).value,
+part:document.getElementById('partSplit_'+i).value,
+mark:+document.getElementById('markSplit_'+i).value
+}:null
 ).filter(x=>x&&x.q);
 
 if(!selected.length){
@@ -177,17 +227,13 @@ alert('வினாக்களைத் தேர்ந்தெடுக்க
 return;
 }
 
-let unitVal=bulkUnit.value;
-let partVal=bulkPart.value;
-
 selected.forEach(item=>{
-let m=+document.getElementById('markSplit_'+item.i).value;
 qs.push({
 id:Date.now()+Math.random(),
-unit:unitVal,
-part:partVal,
-kind:m===1?'ஒரு மதிப்பெண்':m+' மதிப்பெண்',
-mark:m,
+unit:item.unit,
+part:item.part,
+kind:item.mark===1?'ஒரு மதிப்பெண்':item.mark+' மதிப்பெண்',
+mark:item.mark,
 q:item.q,
 a:''
 });
